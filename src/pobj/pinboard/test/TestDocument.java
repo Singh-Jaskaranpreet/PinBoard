@@ -6,6 +6,7 @@ import javafx.scene.paint.Color;
 
 public class TestDocument extends javafx.application.Application {
 	
+	
 	@Override
 	public void start(javafx.stage.Stage stage) throws Exception {
 		Canvas canvas = new Canvas(800, 600);
