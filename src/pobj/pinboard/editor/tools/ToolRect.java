@@ -14,6 +14,10 @@ public class ToolRect implements Tool {
 	private double xf;
 	private double yf;
 	
+	private double left;
+	private double right;
+	private double top;
+	private double bottom;
 	
 	@Override
 	public void press(EditorInterface i, MouseEvent e) {
@@ -33,22 +37,23 @@ public class ToolRect implements Tool {
 
 	@Override
 	public void release(EditorInterface i, MouseEvent e) {
-		double left = Math.min(x,xf);
-		double right = Math.max(x,xf);
-		double top = Math.min(y,yf);
-		double bottom = Math.max(y,yf);
+		left = Math.min(x,xf);
+		right = Math.max(x,xf);
+		top = Math.min(y,yf);
+		bottom = Math.max(y,yf);
 		i.getBoard().addClip(new ClipRect(left,top,right,bottom,Color.RED));
 
 	}
 
 	@Override
 	public void drawFeedback(EditorInterface i, GraphicsContext gc) {
-		double left = Math.min(x,xf);
-		double right = Math.max(x,xf);
-		double top = Math.min(y,yf);
-		double bottom = Math.max(y,yf);
+		
+		left = Math.min(x,xf);
+		right = Math.max(x,xf);
+		top = Math.min(y,yf);
+		bottom = Math.max(y,yf);
+		
 		gc.setStroke(Color.BLACK);
-		gc.setLineWidth(5);
 		gc.strokeRect(left, top, right-left, bottom-top);
 	}
 

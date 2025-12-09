@@ -1,7 +1,10 @@
 package pobj.pinboard.editor;
 
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
@@ -22,7 +25,7 @@ import pobj.pinboard.editor.tools.ToolRect;
 public class EditorWindow implements EditorInterface{
 	
 	private Board board;
-	private Tool tool;
+	private Tool tool = new ToolRect();
 	
 	public EditorWindow(Stage stage){
 	
@@ -35,36 +38,107 @@ public class EditorWindow implements EditorInterface{
 		
 		
 		Menu menuFile = new Menu("File");
-        menu.getMenus().add(menuFile);
-        MenuItem newItem = new MenuItem("New");
-        newItem.setOnAction(e -> { new EditorWindow(new Stage()); });
-        MenuItem closeItem = new MenuItem("Close");
-        closeItem.setOnAction(e -> { stage.close(); });
+        
+		MenuItem newItem = new MenuItem("New");
+		newItem.setOnAction(
+		    new EventHandler<ActionEvent>() {
+		        public void handle(ActionEvent e) {
+		            new EditorWindow(new Stage());
+		        }
+		    }
+		);
+        
+		MenuItem closeItem = new MenuItem("Close");
+		closeItem.setOnAction(
+		    new EventHandler<ActionEvent>() {
+		        public void handle(ActionEvent e) {
+		            stage.close();
+		        }
+		    }
+		);
         
         menuFile.getItems().add(newItem);
         menuFile.getItems().add(closeItem);
+        menu.getMenus().add(menuFile);
         
         
         Menu menuEdit = new Menu("Edit");
-        menu.getMenus().add(menuEdit);
+        
         
         
         Menu menuImage = new Menu("Tools");
         menu.getMenus().add(menuImage);
+        
         MenuItem rectItem = new MenuItem("Rectangle");
-        newItem.setOnAction(e -> { tool = new ToolRect(); });
+        rectItem.setOnAction(
+            new EventHandler<ActionEvent>() {
+                public void handle(ActionEvent e) {
+                    tool = new ToolRect();
+                }
+            }
+        );
+
         MenuItem ellItem = new MenuItem("Ellipse");
-        closeItem.setOnAction(e -> { tool = new ToolEllipse(); });
+        ellItem.setOnAction(
+            new EventHandler<ActionEvent>() {
+                public void handle(ActionEvent e) {
+                    tool = new ToolEllipse();
+                }
+            }
+        );
+
+        menu.getMenus().add(menuEdit);
         
         menuImage.getItems().add(rectItem);
         menuImage.getItems().add(ellItem);
         
         Button rectButton = new Button("Box");
-        rectButton.setOnAction(event -> { tool = new ToolRect(); });
+        rectButton.setOnAction(
+            new EventHandler<ActionEvent>() {
+                public void handle(ActionEvent e) {
+                    tool = new ToolRect();
+                }
+            }
+        );
+        
         Button elliButton = new Button("Ellipse");
-        elliButton.setOnAction(event -> { tool = new ToolEllipse(); });
+        elliButton.setOnAction(
+            new EventHandler<ActionEvent>() {
+                public void handle(ActionEvent e) {
+                    tool = new ToolEllipse();
+                }
+            }
+        );
         
         ToolBar toolBar = new ToolBar(rectButton, elliButton, new Button("Image"));
+        
+        can.setOnMousePressed(
+                new EventHandler<MouseEvent>() {
+                    public void handle(MouseEvent e) {
+                        tool.press(EditorWindow.this, e);
+                        //draw(can.getGraphicsContext2D());
+                    }
+                }
+        );
+        
+        can.setOnMouseDragged(
+                new EventHandler<MouseEvent>() {
+                    public void handle(MouseEvent e) {
+                        tool.drag(EditorWindow.this, e);
+                        draw(can.getGraphicsContext2D());
+                    }
+                }
+        	);
+        
+        can.setOnMouseReleased(
+                new EventHandler<MouseEvent>() {
+                    public void handle(MouseEvent e) {
+                        tool.release(EditorWindow.this, e);
+                        draw(can.getGraphicsContext2D());
+                        tool = null;
+                    }
+                }
+            );
         
         Label statusBar = new Label("Filled rectangle tool");
         Separator sep = new Separator();
@@ -74,6 +148,7 @@ public class EditorWindow implements EditorInterface{
 
         Scene scene = new Scene(vbox);
         stage.setScene(scene);
+        board.draw(can.getGraphicsContext2D());
         stage.show();
         
 	}
@@ -106,5 +181,10 @@ public class EditorWindow implements EditorInterface{
 	
 	public void release(EditorInterface i, MouseEvent e) {
 		tool.release(this,e);
+	}
+	
+	public void draw(GraphicsContext gc) {
+		board.draw(gc);
+		tool.drawFeedback(this, gc);
 	}
 }
