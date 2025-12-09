@@ -1,68 +1,110 @@
 package pobj.pinboard.editor;
 
-import pobj.pinboard.document.*;
-
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.Separator;
 import javafx.scene.control.ToolBar;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import pobj.pinboard.document.Board;
-import pobj.pinboard.document.ClipEllipse;
-import pobj.pinboard.document.ClipRect;
+import pobj.pinboard.editor.tools.Tool;
+import pobj.pinboard.editor.tools.ToolEllipse;
+import pobj.pinboard.editor.tools.ToolRect;
 
 
 
-public class EditorWindow extends javafx.application.Application {
+public class EditorWindow implements EditorInterface{
 	
 	private Board board;
-	private Canvas can; 
-	private MenuBar menu;
-	private ToolBar toolBar;
-	private Label statusBar;
-	private Separator sep;
-	private VBox vbox;
-	private Scene scene ;
+	private Tool tool;
 	
-	@Override
-	public void start(Stage stage) throws Exception {
+	public EditorWindow(Stage stage){
 	
-		can = new Canvas(800, 600);
-		board = new Board();
-		board.addClip(new ClipRect(100, 100, 300, 200, Color.BLUE));
-		board.addClip(new ClipEllipse(200, 150, 400, 250, Color.RED));
-		board.draw(can.getGraphicsContext2D());
+		stage.setTitle("PinBoard de Shakti");
 		
-		menu = new MenuBar();
+		Canvas can = new Canvas(800, 600);
+		board = new Board();		
+		MenuBar menu = new MenuBar();
+		
+		
+		
 		Menu menuFile = new Menu("File");
         menu.getMenus().add(menuFile);
+        MenuItem newItem = new MenuItem("New");
+        newItem.setOnAction(e -> { new EditorWindow(new Stage()); });
+        MenuItem closeItem = new MenuItem("Close");
+        closeItem.setOnAction(e -> { stage.close(); });
+        
+        menuFile.getItems().add(newItem);
+        menuFile.getItems().add(closeItem);
+        
+        
         Menu menuEdit = new Menu("Edit");
         menu.getMenus().add(menuEdit);
-        Menu menuImage = new Menu("Img");
+        
+        
+        Menu menuImage = new Menu("Tools");
         menu.getMenus().add(menuImage);
+        MenuItem rectItem = new MenuItem("Rectangle");
+        newItem.setOnAction(e -> { tool = new ToolRect(); });
+        MenuItem ellItem = new MenuItem("Ellipse");
+        closeItem.setOnAction(e -> { tool = new ToolEllipse(); });
         
-        toolBar = new ToolBar(new Button("Rectangle"),new Button("Ellipse"),new Button("Image"));
+        menuImage.getItems().add(rectItem);
+        menuImage.getItems().add(ellItem);
         
-        statusBar = new Label("Filled rectangle tool");
-        sep = new Separator();
+        Button rectButton = new Button("Box");
+        rectButton.setOnAction(event -> { tool = new ToolRect(); });
+        Button elliButton = new Button("Ellipse");
+        elliButton.setOnAction(event -> { tool = new ToolEllipse(); });
+        
+        ToolBar toolBar = new ToolBar(rectButton, elliButton, new Button("Image"));
+        
+        Label statusBar = new Label("Filled rectangle tool");
+        Separator sep = new Separator();
 
-        vbox= new VBox();
-        vbox.getChildren().addAll(can);
+        VBox vbox= new VBox();
+        vbox.getChildren().addAll(menu, toolBar, can, sep, statusBar);
 
-        scene = new Scene(vbox);
+        Scene scene = new Scene(vbox);
         stage.setScene(scene);
         stage.show();
+        
+	}
+
+	@Override
+	public Board getBoard() {
+		return board;
+	}
+
+	@Override
+	public Selection getSelection() {
+		return null;
+	}
+
+	@Override
+	public CommandStack getUndoStack() {
+		return null;
 	}
 	
-	public static void main(String[] args) { launch(args); }
+	
+	public void press(EditorInterface i, MouseEvent e) {
+		tool.press(this,e);
+	}
 
 	
+	public void drag(EditorInterface i, MouseEvent e) {
+		tool.drag(this,e);
+	}
 
-
+	
+	public void release(EditorInterface i, MouseEvent e) {
+		tool.release(this,e);
+	}
 }
