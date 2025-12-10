@@ -26,6 +26,7 @@ public class EditorWindow implements EditorInterface{
 	
 	private Board board;
 	private Tool tool = new ToolRect();
+	private Selection select = new Selection();
 	
 	public EditorWindow(Stage stage){
 	
@@ -63,7 +64,6 @@ public class EditorWindow implements EditorInterface{
         
         
         Menu menuEdit = new Menu("Edit");
-        
         
         
         Menu menuImage = new Menu("Tools");
@@ -160,7 +160,7 @@ public class EditorWindow implements EditorInterface{
 
 	@Override
 	public Selection getSelection() {
-		return null;
+		return select;
 	}
 
 	@Override
