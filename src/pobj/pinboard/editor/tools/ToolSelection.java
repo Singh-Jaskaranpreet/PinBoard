@@ -36,7 +36,7 @@ public class ToolSelection implements Tool {
 
 	@Override
 	public void drawFeedback(EditorInterface i, GraphicsContext gc) {
-									
+		i.getSelection().drawFeedback(gc);							
 	}
 
 	@Override

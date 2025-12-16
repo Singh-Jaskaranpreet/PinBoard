@@ -19,16 +19,19 @@ import pobj.pinboard.document.Board;
 import pobj.pinboard.editor.tools.Tool;
 import pobj.pinboard.editor.tools.ToolEllipse;
 import pobj.pinboard.editor.tools.ToolRect;
+import pobj.pinboard.editor.tools.ToolSelection;
 
 
 
-public class EditorWindow implements EditorInterface{
+public class EditorWindow implements EditorInterface, ClipboardListener{
 	
 	private Board board;
-	private Tool tool = new ToolRect();
+	private Tool tool;
 	private Selection select = new Selection();
+	private MenuItem pasteItem; 
 	
 	public EditorWindow(Stage stage){
+		 tool = new ToolRect();
 	
 		stage.setTitle("PinBoard de Shakti");
 		
@@ -63,7 +66,32 @@ public class EditorWindow implements EditorInterface{
         menu.getMenus().add(menuFile);
         
         
+     
         Menu menuEdit = new Menu("Edit");
+        
+        MenuItem copyItem = new MenuItem("Copy");
+        copyItem.setOnAction(new EventHandler<ActionEvent>() {
+            public void handle(ActionEvent e) {
+                Clipboard.getInstance().copyToClipboard(select.getContents());
+            }
+        });
+        
+        pasteItem = new MenuItem("Paste");
+        pasteItem.setOnAction(new EventHandler<ActionEvent>() {
+            public void handle(ActionEvent e) {
+                board.addClip(Clipboard.getInstance().copyFromClipboard());
+                draw(can.getGraphicsContext2D());
+            }
+        });
+        
+        MenuItem deleteItem = new MenuItem("Delete");
+        deleteItem.setOnAction(new EventHandler<ActionEvent>() {
+            public void handle(ActionEvent e) {
+                Clipboard.getInstance().clear();
+            }
+        });
+        
+        menuEdit.getItems().addAll(copyItem,pasteItem,deleteItem);
         
         
         Menu menuImage = new Menu("Tools");
@@ -110,13 +138,21 @@ public class EditorWindow implements EditorInterface{
             }
         );
         
-        ToolBar toolBar = new ToolBar(rectButton, elliButton, new Button("Image"));
+        Button selButton = new Button("Selection");
+        selButton.setOnAction(
+            new EventHandler<ActionEvent>() {
+                public void handle(ActionEvent e) {
+                    tool = new ToolSelection();
+                }
+            }
+        );
+        
+        ToolBar toolBar = new ToolBar(rectButton, elliButton, new Button("Image"), selButton);
         
         can.setOnMousePressed(
                 new EventHandler<MouseEvent>() {
                     public void handle(MouseEvent e) {
                         tool.press(EditorWindow.this, e);
-                        //draw(can.getGraphicsContext2D());
                     }
                 }
         );
@@ -135,7 +171,7 @@ public class EditorWindow implements EditorInterface{
                     public void handle(MouseEvent e) {
                         tool.release(EditorWindow.this, e);
                         draw(can.getGraphicsContext2D());
-                        tool = null;
+                        
                     }
                 }
             );
@@ -187,4 +223,9 @@ public class EditorWindow implements EditorInterface{
 		board.draw(gc);
 		tool.drawFeedback(this, gc);
 	}
+
+	@Override
+    public void clipboardChanged() {
+        pasteItem.setDisable(Clipboard.getInstance().isEmpty());
+    }
 }

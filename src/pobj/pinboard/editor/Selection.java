@@ -68,8 +68,8 @@ public class Selection {
 			}
 		}
 
-		Clip engl = new ClipRect(left,top,right,bottom,Color.BLUE);
-		engl.draw(gc);
+		gc.setStroke(Color.BLACK);
+		gc.strokeRect(left, top, right-left, bottom-top);
 	}
 	
 }
