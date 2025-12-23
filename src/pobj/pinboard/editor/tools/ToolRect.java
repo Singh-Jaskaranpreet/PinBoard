@@ -5,6 +5,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import pobj.pinboard.document.ClipRect;
 import pobj.pinboard.editor.EditorInterface;
+import pobj.pinboard.editor.commands.CommandAdd;
 
 public class ToolRect implements Tool {
 
@@ -19,13 +20,15 @@ public class ToolRect implements Tool {
 	private double top;
 	private double bottom;
 	
+	private boolean release = true;
+	
 	@Override
 	public void press(EditorInterface i, MouseEvent e) {
 		x = e.getX();
 		y = e.getY();
 		xf = x;
 		yf = y;
-		
+		release = true;
 	}
 
 	@Override
@@ -41,8 +44,10 @@ public class ToolRect implements Tool {
 		right = Math.max(x,xf);
 		top = Math.min(y,yf);
 		bottom = Math.max(y,yf);
-		i.getBoard().addClip(new ClipRect(left,top,right,bottom,Color.RED));
-
+		CommandAdd c = new CommandAdd(i,new ClipRect(left,top,right,bottom,Color.TEAL));
+		c.execute();
+		i.getUndoStack().addCommand(c);
+		release = false;
 	}
 
 	@Override
@@ -53,8 +58,11 @@ public class ToolRect implements Tool {
 		top = Math.min(y,yf);
 		bottom = Math.max(y,yf);
 		
-		gc.setStroke(Color.BLACK);
-		gc.strokeRect(left, top, right-left, bottom-top);
+		if(release) {
+			gc.setStroke(Color.BLACK);
+			gc.strokeRect(left, top, right-left, bottom-top);
+		}
+		
 	}
 
 	@Override

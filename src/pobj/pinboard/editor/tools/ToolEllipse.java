@@ -5,6 +5,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import pobj.pinboard.document.ClipEllipse;
 import pobj.pinboard.editor.EditorInterface;
+import pobj.pinboard.editor.commands.CommandAdd;
 
 public class ToolEllipse implements Tool {
 
@@ -19,12 +20,15 @@ public class ToolEllipse implements Tool {
 	private double top;
 	private double bottom;
 	
+	private boolean release = true;
+	
 	@Override
 	public void press(EditorInterface i, MouseEvent e) {	
 		x = e.getX();
 		y = e.getY();
 		xf = x;
 		yf = y;
+		release = true;
 	}
 
 	@Override
@@ -40,8 +44,10 @@ public class ToolEllipse implements Tool {
 		right = Math.max(x,xf);
 		top = Math.min(y,yf);
 		bottom = Math.max(y,yf);
-		i.getBoard().addClip(new ClipEllipse(left,top,right,bottom,Color.GREEN));
-
+		CommandAdd c = new CommandAdd(i,new ClipEllipse(left,top,right,bottom,Color.GREEN));
+		c.execute();
+		i.getUndoStack().addCommand(c);
+		release = false;
 	}
 
 	@Override
@@ -51,10 +57,10 @@ public class ToolEllipse implements Tool {
 		top = Math.min(y,yf);
 		bottom = Math.max(y,yf);
 		
-		
-		gc.setStroke(Color.BLACK);
-		gc.strokeOval(left, top, right-left, bottom-top);
-
+		if(release) {
+			gc.setStroke(Color.BLACK);
+			gc.strokeOval(left, top, right-left, bottom-top);
+		}
 	}
 
 	@Override

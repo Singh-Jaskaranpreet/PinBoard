@@ -7,7 +7,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import pobj.pinboard.document.Board;
 import pobj.pinboard.document.Clip;
-import pobj.pinboard.document.ClipRect;
 
 public class Selection {
 	

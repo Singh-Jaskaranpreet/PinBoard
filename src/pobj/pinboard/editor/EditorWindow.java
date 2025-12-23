@@ -20,6 +20,9 @@ import javafx.stage.Stage;
 import pobj.pinboard.document.Board;
 import pobj.pinboard.document.Clip;
 import pobj.pinboard.document.ClipGroup;
+import pobj.pinboard.editor.commands.CommandAdd;
+import pobj.pinboard.editor.commands.CommandGroup;
+import pobj.pinboard.editor.commands.CommandUngroup;
 import pobj.pinboard.editor.tools.Tool;
 import pobj.pinboard.editor.tools.ToolEllipse;
 import pobj.pinboard.editor.tools.ToolRect;
@@ -33,9 +36,12 @@ public class EditorWindow implements EditorInterface, ClipboardListener{
 	private Tool tool;
 	private Selection select = new Selection();
 	private MenuItem pasteItem; 
+	private CommandStack cstack = new CommandStack();
+	private MenuItem undoItem;
+	private MenuItem redoItem;
 	
 	public EditorWindow(Stage stage){
-		 tool = new ToolRect();
+		tool = new ToolRect();
 	
 		stage.setTitle("PinBoard de Shakti");
 		
@@ -77,13 +83,16 @@ public class EditorWindow implements EditorInterface, ClipboardListener{
         copyItem.setOnAction(new EventHandler<ActionEvent>() {
             public void handle(ActionEvent e) {
                 Clipboard.getInstance().copyToClipboard(select.getContents());
+                clipboardChanged();
             }
         });
         
         pasteItem = new MenuItem("Paste");
         pasteItem.setOnAction(new EventHandler<ActionEvent>() {
             public void handle(ActionEvent e) {
-                board.addClip(Clipboard.getInstance().copyFromClipboard());
+            	List<Clip> l = Clipboard.getInstance().copyFromClipboard(); 
+                board.addClip(l);
+                cstack.addCommand(new CommandAdd(EditorWindow.this, l));
                 draw(can.getGraphicsContext2D());
             }
         });
@@ -92,21 +101,16 @@ public class EditorWindow implements EditorInterface, ClipboardListener{
         deleteItem.setOnAction(new EventHandler<ActionEvent>() {
             public void handle(ActionEvent e) {
                 Clipboard.getInstance().clear();
+                clipboardChanged();
             }
         });
         
         MenuItem groupItem = new MenuItem("Group");
         groupItem.setOnAction(new EventHandler<ActionEvent>() {
             public void handle(ActionEvent e) {
-                List<Clip> clist = select.getContents();
-                if(!clist.isEmpty()) {
-                	ClipGroup g = new ClipGroup();
-                	for(Clip c : clist) {
-                		board.removeClip(c);
-                		g.addClip(c);
-                	}
-                	board.addClip(g);
-                }
+            	CommandGroup c = new CommandGroup(EditorWindow.this, select.getContents());
+            	c.execute();
+            	cstack.addCommand(c);
                 select.clear();
             }
         });
@@ -114,20 +118,37 @@ public class EditorWindow implements EditorInterface, ClipboardListener{
         MenuItem ungroupItem = new MenuItem("Ungroup");
         ungroupItem.setOnAction(new EventHandler<ActionEvent>() {
             public void handle(ActionEvent e) {
-            	List<Clip> clist = select.getContents();
-            	for(Clip c : clist) {
+            	CommandUngroup cu;
+            	for(Clip c : select.getContents()) {
                 	if(c instanceof ClipGroup cg) {
-                		for(Clip cc : cg.getClips()) {
-                    		board.addClip(cc);
-                    	}
-                		board.removeClip(cg);
+                		cu = new CommandUngroup(EditorWindow.this, cg);
+                		cu.execute();
+                		cstack.addCommand(cu);
                 	}
                 }
             	select.clear();
             }
         });
         
-        menuEdit.getItems().addAll(copyItem,pasteItem,deleteItem,groupItem,ungroupItem);
+        undoItem = new MenuItem("Undo");
+        undoItem.setOnAction(new EventHandler<ActionEvent>() {
+            public void handle(ActionEvent e) {
+            	cstack.undo();
+            	draw(can.getGraphicsContext2D());
+            	clipboardChanged();
+            }
+        });
+        
+        redoItem = new MenuItem("Redo");
+        redoItem.setOnAction(new EventHandler<ActionEvent>() {
+            public void handle(ActionEvent e) {
+            	cstack.redo();
+            	draw(can.getGraphicsContext2D());
+            	clipboardChanged();
+            }
+        });
+        
+        menuEdit.getItems().addAll(copyItem,pasteItem,deleteItem,groupItem,ungroupItem,undoItem,redoItem);
         
         
         Menu menuImage = new Menu("Tools");
@@ -188,7 +209,7 @@ public class EditorWindow implements EditorInterface, ClipboardListener{
         can.setOnMousePressed(
                 new EventHandler<MouseEvent>() {
                     public void handle(MouseEvent e) {
-                        tool.press(EditorWindow.this, e);
+                        press(EditorWindow.this, e);
                     }
                 }
         );
@@ -196,7 +217,7 @@ public class EditorWindow implements EditorInterface, ClipboardListener{
         can.setOnMouseDragged(
                 new EventHandler<MouseEvent>() {
                     public void handle(MouseEvent e) {
-                        tool.drag(EditorWindow.this, e);
+                        drag(EditorWindow.this, e);
                         draw(can.getGraphicsContext2D());
                     }
                 }
@@ -205,12 +226,14 @@ public class EditorWindow implements EditorInterface, ClipboardListener{
         can.setOnMouseReleased(
                 new EventHandler<MouseEvent>() {
                     public void handle(MouseEvent e) {
-                        tool.release(EditorWindow.this, e);
+                        release(EditorWindow.this, e);
                         draw(can.getGraphicsContext2D());
                         
                     }
                 }
             );
+        
+        clipboardChanged();
         
         Label statusBar = new Label("Filled rectangle tool");
         Separator sep = new Separator();
@@ -237,12 +260,15 @@ public class EditorWindow implements EditorInterface, ClipboardListener{
 
 	@Override
 	public CommandStack getUndoStack() {
-		return null;
+		return cstack;
 	}
 	
 	
 	public void press(EditorInterface i, MouseEvent e) {
-		tool.press(this,e);
+		if(tool != null) {
+			tool.press(this,e);
+		}
+		clipboardChanged();
 	}
 
 	
@@ -253,6 +279,7 @@ public class EditorWindow implements EditorInterface, ClipboardListener{
 	
 	public void release(EditorInterface i, MouseEvent e) {
 		tool.release(this,e);
+		clipboardChanged();
 	}
 	
 	public void draw(GraphicsContext gc) {
@@ -263,5 +290,7 @@ public class EditorWindow implements EditorInterface, ClipboardListener{
 	@Override
     public void clipboardChanged() {
         pasteItem.setDisable(Clipboard.getInstance().isEmpty());
+        undoItem.setDisable(cstack.isUndoEmpty());
+        redoItem.setDisable(cstack.isRedoEmpty());
     }
 }
