@@ -7,31 +7,31 @@ import pobj.pinboard.editor.commands.Command;
 
 public class CommandStack {
 
-	private List<Command> undo = new ArrayList<>();
-	private List<Command> redo = new ArrayList<>();
+	private List<Command> un = new ArrayList<>();
+	private List<Command> re = new ArrayList<>();
 	
 	public void addCommand(Command cmd) {
-		undo.add(cmd);
-		redo.clear();
+		un.add(cmd);
+		re.clear();
 	}
 	
 	public void undo() {
-		undo.getLast().undo();
-		redo.add(undo.getLast());
-		undo.removeLast();
+		un.getLast().undo();
+		re.add(un.getLast());
+		un.removeLast();
 	}
 	
 	public void redo() {
-		redo.getLast().execute();
-		undo.add(redo.getLast());
-		redo.removeLast();
+		re.getLast().execute();
+		un.add(re.getLast());
+		re.removeLast();
 	}
 	
 	public boolean isUndoEmpty() {
-		return undo.isEmpty();
+		return un.isEmpty();
 	}
 	
 	public boolean isRedoEmpty() {
-		return redo.isEmpty();
+		return re.isEmpty();
 	}
 }
