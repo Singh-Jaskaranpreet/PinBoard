@@ -7,16 +7,20 @@ import pobj.pinboard.editor.commands.Command;
 
 public class CommandStack {
 
-	private List<Command> un = new ArrayList<>();
-	private List<Command> re = new ArrayList<>();
+	private List<Command> un;
+	private List<Command> re;
 	
+	public CommandStack() {
+		un = new ArrayList<>();
+		re = new ArrayList<>();
+	}
 	public void addCommand(Command cmd) {
 		un.add(cmd);
 		re.clear();
 	}
 	
 	public void undo() {
-		un.getLast().undo();
+		this.un.getLast().undo();
 		re.add(un.getLast());
 		un.removeLast();
 	}
