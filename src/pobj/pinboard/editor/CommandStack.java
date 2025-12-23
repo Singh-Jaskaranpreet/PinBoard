@@ -20,15 +20,15 @@ public class CommandStack {
 	}
 	
 	public void undo() {
-		this.un.getLast().undo();
-		re.add(un.getLast());
-		un.removeLast();
+		un.get(un.size()-1).undo();
+		re.add(un.get(un.size()-1));
+		un.remove(un.size()-1);
 	}
 	
 	public void redo() {
-		re.getLast().execute();
-		un.add(re.getLast());
-		re.removeLast();
+		re.get(re.size()-1).execute();
+		un.add(re.get(re.size()-1));
+		re.remove(re.size()-1);
 	}
 	
 	public boolean isUndoEmpty() {
